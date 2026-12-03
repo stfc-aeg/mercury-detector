@@ -507,7 +507,7 @@ class LokiCarrier_HMHz (LokiCarrier_1v0):
         self._PELTIER_PID_kd = float(kwargs.get('peltier_pid_kd', 0.001))
         self._PELTIER_PID_allowed_temperature_target_sensors = ['DIODE', 'BLOCK']
         self._PELTIER_PID_chosen_temperature_target_sensor = kwargs.get('peltier_pid_chosen_sensor', 'DIODE')
-        self._PELTIER_PID_target_temperature = int(kwargs.get('peltier_pid_target_temperature', 30))
+        self._PELTIER_PID_target_temperature = float(kwargs.get('peltier_pid_target_temperature', 30))
         self._PELTIER_PID_anti_windup_enabled = bool(kwargs.get('peltier_pid_enable_anti_windup', "True") in ["True", "true"])
         self._PELTIER_PID_reset_on_target_change = bool(kwargs.get('peltier_pid_reset_on_target_change', "True") in ["True", "true"])
         self._PELTIER_PID_state = None
@@ -2419,9 +2419,9 @@ class LokiCarrier_HMHz (LokiCarrier_1v0):
             if target_proportion is None:
                 return None
             else:
-                return round(self._mhz_peltier_convert_proportion_to_temp(target_proportion), 2)
+                return float(round(self._mhz_peltier_convert_proportion_to_temp(target_proportion), 2))
         elif self._PELTIER_control_mode == self.PELTIER_CONTROL_MODE.pid:
-            return self._PELTIER_PID_target_temperature
+            return float(self._PELTIER_PID_target_temperature)
 
     def mhz_peltier_set_enabled(self, enable):
         # Always let the peltier be enabled / disabled. Until the power board is init, this will
