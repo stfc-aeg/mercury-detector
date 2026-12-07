@@ -2306,9 +2306,9 @@ class LokiCarrier_HMHz (LokiCarrier_1v0):
 
         try:
             latest_count = self._mhz_peltier_get_count_direct()
-            latest_proportion = latest_count / 255
+            latest_proportion = float(latest_count / 255)
             self._PELTIER_cached_count = latest_count
-            self._PELTIER_cached_proportion = latest_proportion
+            self._PELTIER_cached_proportion = float(round(latest_proportion,2))
 
         except Exception as e:
             self._PELTIER_cached_proportion = None
@@ -2326,11 +2326,18 @@ class LokiCarrier_HMHz (LokiCarrier_1v0):
     def mhz_peltier_get_proportion(self):
         # Return the most recently cached value for the control voltage
         return self._PELTIER_cached_proportion
+       
+
+    def mhz_peltier_get_proportion_param(self):
+        # Return the most recently cached value for the control voltage
+        if self._PELTIER_cached_proportion is None:
+          return None
+        return round(self._PELTIER_cached_proportion * 100, 2)
 
     def mhz_peltier_set_proportion(self, proportion):
         self._digipot_peltier.device.set_wiper_proportion(proportion)
         self._mhz_peltier_sync_proportion()
-        self._logger.info('Set peltier proportion to {}%'.format(round(proportion*100)))
+        self._logger.info('Set peltier proportion to {}%'.format(round(proportion,2)))
 
     def _mhz_peltier_sync_proportion_stored(self):
         # Directly check the current eeprom count against the latest control voltage count, and
@@ -2460,9 +2467,12 @@ class LokiCarrier_HMHz (LokiCarrier_1v0):
     def mhz_peltier_set_temperature_target_sensor(self, sensor_name):
         # Set the target sensor to a given sensor name in the system's 'environment' monitoring.
         # Currently this is expected to be 'DIODE' or 'BLOCK'.
+        self._logger.info('setting from p-tree is: {}'.format(sensor_name))
 
-        if sensor_name in self._env_cached_readings.keys() and sensor_name in self.mhz_peltier_get_allowed_temperature_target_sensors():
+        #if sensor_name in self._env_cached_readings.keys() and sensor_name in self.mhz_peltier_get_allowed_temperature_target_sensors():
+        if sensor_name in self.mhz_peltier_get_allowed_temperature_target_sensors():    
             self._PELTIER_PID_chosen_temperature_target_sensor = sensor_name
+            self._logger.info('setting from p-tree inside if is: {}'.format(sensor_name))
         else:
             self._logger.warning('Could not select sensor {} for peltier control, it is not in the allowed list or has no readings'.format(sensor_name))
 
@@ -3232,7 +3242,7 @@ class LokiCarrier_HMHz (LokiCarrier_1v0):
                 'PID_STATUS': (self.mhz_hv_get_pid_status, None),
             },
             'peltier': {
-                'proportion': ((lambda: self.mhz_peltier_get_proportion() if self.mhz_peltier_get_proportion() else self.NO_DATA_INT), self.mhz_peltier_set_proportion),
+                'proportion': ((lambda: self.mhz_peltier_get_proportion_param() if self.mhz_peltier_get_proportion_param() else self.NO_DATA_FLOAT), self.mhz_peltier_set_proportion),
                 'proportion_save': (self.mhz_peltier_proportion_is_stored, lambda val: self.mhz_peltier_store_eeprom()),
                 'count': (self.mhz_peltier_get_count, None),
                 'temperature': ((lambda: self.mhz_peltier_get_temperature() if self.mhz_peltier_get_temperature() else self.NO_DATA_FLOAT), self.mhz_peltier_set_temperature),
